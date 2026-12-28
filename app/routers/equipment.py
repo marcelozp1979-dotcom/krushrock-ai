@@ -355,23 +355,28 @@ _FALLBACK: Dict[str, List[Dict[str, Any]]] = {
         {"brand": "Sandvik",       "model": "QA335",           "type": "screen", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": None, "decks": 2, "area_m2": 24.0, "area_m2_per_deck": 12.0,  "extra_specs": {}, "notes": "plantas áridos — Doublescreen, 2 cajas de 2 decks en serie"},
         {"brand": "Metso Outotec", "model": "ST2.4",           "type": "screen", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": None, "decks": 2, "area_m2": 10.8, "area_m2_per_deck": 5.4,   "extra_specs": {}, "notes": "2 deck"},
         {"brand": "Metso Outotec", "model": "ST3.5",           "type": "screen", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": None, "decks": 2, "area_m2": 11.0, "area_m2_per_deck": 5.5,   "extra_specs": {}, "notes": "capacidad por verificar, sin fuente oficial de marketing confirmada"},
+        # Warrior 600 y Warrior 2100 (Powerscreen) reincorporadas el 28-dic-2026 con área del folleto
+        # oficial Powerscreen. Antes figuraban como 1 deck (screen_1d) y alta frecuencia (screen_hf);
+        # el folleto las describe como seleccionadoras de 2 decks, sin alta frecuencia.
+        {"brand": "Powerscreen",   "model": "Warrior 600",     "type": "screen", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": None, "decks": 2, "area_m2": 5.476, "area_m2_per_deck": 2.738, "extra_specs": {}, "notes": "2 deck — compacta", "area_source": "Folleto oficial Powerscreen Warrior 600: caja de 2 decks, 2,34 × 1,17 m (8' × 4') por piso"},
+        {"brand": "Powerscreen",   "model": "Warrior 2100",    "type": "screen", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": None, "decks": 2, "area_m2": 14.864, "area_m2_per_deck": 7.432, "extra_specs": {}, "notes": "2 deck — servicio pesado", "area_source": "Folleto oficial Powerscreen Warrior 2100: caja de 2 decks, 16' × 5' (4,877 × 1,524 m) por piso"},
         # M6x20-3D (Astec) retirada en T-24: sin area_m2_per_deck ni manual disponible.
         # Volver a agregar cuando Marcelo aporte manual con tabla de área de criba.
         # Bloqueo B-T24-M6x20 en MEMORY.md.
     ],
     "screen_1d": [
         {"brand": "Terex Finlay",  "model": "873+", "type": "screen_1d", "css_min_mm": None, "css_max_mm": None, "feed_max_mm": 500, "decks": 1, "area_m2_per_deck": 5.56, "extra_specs": {}, "notes": "1 deck lavado/descascarado — manual 873+ Rev 4.1: cap 450 tph, feed_max 500mm, crib 3.66×1.52m (D-21/B-SC01)"},
-        # Warrior 600 (Powerscreen) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D.
-        # MS 402i (Kleemann) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D.
-        # ST1.5 (Metso Outotec) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D.
-        # QA141 (Sandvik) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D.
+        # Warrior 600 (Powerscreen): movida a "screen" el 28-dic-2026 (el folleto oficial indica 2 decks).
+        # MS 402i (Kleemann) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D. No figura en la gama oficial Kleemann (dic-2026).
+        # ST1.5 (Metso Outotec) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D. No figura en la gama oficial Lokotrack ST (dic-2026).
+        # QA141 (Sandvik) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-1D. Sin ficha oficial Sandvik encontrada (dic-2026).
     ],
     "screen_hf": [
-        # 883 HF (Terex Finlay) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF.
-        # 884 HF (Terex Finlay) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF.
-        # Warrior 2100 (Powerscreen) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF.
-        # MOBISCREEN HF (Kleemann) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF.
-        # SF Series HF (Metso Outotec) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF.
+        # 883 HF (Terex Finlay) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF. Sin ficha oficial Terex Finlay encontrada (dic-2026).
+        # 884 HF (Terex Finlay) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF. Sin ficha oficial Terex Finlay encontrada (dic-2026).
+        # Warrior 2100 (Powerscreen): movida a "screen" el 28-dic-2026 (2 decks, no es de alta frecuencia según folleto oficial).
+        # MOBISCREEN HF (Kleemann) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF. No figura en la gama oficial Kleemann (dic-2026).
+        # SF Series HF (Metso Outotec) retirada en T-25: sin area_m2_per_deck ni manual disponible. Bloqueo B-T25-HF. No figura en la gama oficial Metso (dic-2026).
     ],
 }
 
