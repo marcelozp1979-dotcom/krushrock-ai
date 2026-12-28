@@ -52,6 +52,7 @@ class _FaenaProposal(BaseModel):
     inchancables: bool = False
     horas_dia: Optional[float] = None
     dias_mes: Optional[float] = None
+    disponibilidad_pct: Optional[float] = None  # T-32: el frontend ya lo envía
 
 
 class ProposalRequest(BaseModel):
@@ -121,6 +122,7 @@ async def generate_proposal(req: ProposalRequest, user=Depends(get_current_user)
             feed_curve_dict=feed_curve_dict,
             horas_dia=req.faena.horas_dia,
             dias_mes=req.faena.dias_mes,
+            disponibilidad_pct=req.faena.disponibilidad_pct,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -154,6 +156,7 @@ async def generate_proposal(req: ProposalRequest, user=Depends(get_current_user)
             "f80_mm":       f80,
             "horas_dia":    req.faena.horas_dia,
             "dias_mes":     req.faena.dias_mes,
+            "disponibilidad_pct": req.faena.disponibilidad_pct,
             "duracion_meses": req.faena.duracion_meses,
             "inchancables": req.faena.inchancables,
             "feed_curve":   req.faena.feed_curve,

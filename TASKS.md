@@ -910,6 +910,27 @@ y confirmar que deja de entrar.
 
 ---
 
+## T-37 · El recomendador sugería equipos que la tabla de comparación mostraba de más · HECHA · (28-dic-2026)
+
+**Problema (jul-2026, sin datos para reproducir):** el recomendador sugería un equipo que la tabla
+de comparación mostraba innecesario. Se resolvió barriendo casos en vez de esperar los datos.
+
+**Causas encontradas y corregidas:**
+1. La tabla de comparación y el PDF ignoraban la disponibilidad mecánica (T-32). Con 85% la tabla
+   daba plazos ~18% más cortos y la opción sugerida parecía sobrar.
+2. La tabla armaba el impactor como cono: otro plazo para la misma planta.
+3. Modo simple: conos e impactores sin clase competían en el ranking y después se borraban; el
+   usuario quedaba solo con la opción más débil, o sin ninguna.
+4. Modo simple: la tabla rechazaba la opción sugerida (llega con clase, sin modelo) con error 422,
+   y la pantalla la mandaba como circuito cerrado aunque se calculó abierta.
+
+**Pruebas:** `tests/test_recomendador_vs_comparacion.py` (87 casos). Sin la corrección fallan 46.
+
+**Pendiente de criterio de Marcelo:** el recomendador da por cumplido un plazo hasta 2% más largo
+(98%); la tabla exige el plazo exacto. Decidir cuál de los dos manda.
+
+---
+
 ## Fuera del alcance nocturno — requiere diseño con Marcelo
 
 ### Reemplazar el factor 80% por producción calculada

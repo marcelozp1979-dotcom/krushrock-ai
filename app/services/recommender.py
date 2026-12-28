@@ -306,6 +306,34 @@ def _make_screen_node(eq: Dict, aperture_mm: float) -> Dict:
     }
 
 
+# ── HORAS EFECTIVAS ───────────────────────────────────────────────────────────
+
+def _effective_hours(
+    horas_dia: Optional[float],
+    dias_mes: Optional[float],
+    hours_per_month_input: Optional[float],
+    disponibilidad_pct: Optional[float],
+) -> tuple:
+    """
+    Horas efectivas y programadas por mes (D-26, T-32).
+    Fuente única para recommend() y run_config(): si cada uno calcula sus horas
+    por su cuenta, la tabla de comparación y la recomendación dan plazos distintos
+    para la misma planta y el recomendador parece sugerir equipos de más.
+    Retorna (horas_efectivas_mes, horas_programadas_mes).
+    """
+    if hours_per_month_input is not None:
+        # Horas efectivas entregadas explícitamente: no se aplica disponibilidad
+        h = float(hours_per_month_input)
+        return h, h
+    if horas_dia and dias_mes:
+        horas_programadas_mes = horas_dia * dias_mes
+    else:
+        horas_programadas_mes = HOURS_PER_MONTH
+    if disponibilidad_pct is not None:
+        return horas_programadas_mes * (disponibilidad_pct / 100.0), horas_programadas_mes
+    return horas_programadas_mes, horas_programadas_mes
+
+
 # ── DETALLE POR PRODUCTO ──────────────────────────────────────────────────────
 
 def _per_product_detail(
@@ -403,21 +431,9 @@ def recommend(
       product_fit_pct, circ_load_pct, cumple_plazo, inchancables_recomendado,
       products_detail
     """
-    if hours_per_month_input is not None:
-        hours_per_month = float(hours_per_month_input)
-        horas_programadas_mes = hours_per_month
-    elif horas_dia and dias_mes:
-        horas_programadas_mes = horas_dia * dias_mes
-        if disponibilidad_pct is not None:
-            hours_per_month = horas_programadas_mes * (disponibilidad_pct / 100.0)
-        else:
-            hours_per_month = horas_programadas_mes
-    else:
-        horas_programadas_mes = HOURS_PER_MONTH
-        if disponibilidad_pct is not None:
-            hours_per_month = horas_programadas_mes * (disponibilidad_pct / 100.0)
-        else:
-            hours_per_month = horas_programadas_mes
+    hours_per_month, horas_programadas_mes = _effective_hours(
+        horas_dia, dias_mes, hours_per_month_input, disponibilidad_pct
+    )
     total_volumen = sum(float(p.get("volumen_ton") or 0) for p in products)
     tph_required = total_volumen / max(duracion_meses, 1) / hours_per_month
 
@@ -455,6 +471,17 @@ def recommend(
         jaws    = [e for e in jaws    if get_class_name("jaw",    e["model"])]
         cones   = [e for e in cones   if get_class_name("cone",   e["model"])]
         screens = [e for e in screens if get_class_name("screen", e["model"])]
+
+    def _cones_for(feed_max_mm: float) -> List[Dict]:
+        """
+        Conos viables para un tamaño de alimentación. En modo simple, solo los que tienen
+        clase: las secciones D, E y F buscan conos por su cuenta y, sin este filtro, un cono
+        sin clase ganaba el ranking y luego se borraba (el usuario quedaba sin opciones).
+        """
+        lst = _viable_cones(feed_max_mm)
+        if mode == "simple":
+            lst = [e for e in lst if get_class_name("cone", e["model"])]
+        return lst
 
     # Productos en el formato que acepta simulate()
     products_for_sim: Optional[List[Dict]] = (
@@ -618,10 +645,10 @@ def recommend(
         cone_sec_target_p80 = max(p80_target * 2.8, jaw_target_p80 * 0.55)
         # Feed máx al cono secundario = salida máx de la mandíbula
         cone_sec_feed_max = jaw_target_p80 / 0.8
-        cones_sec = _viable_cones(cone_sec_feed_max)
+        cones_sec = _cones_for(cone_sec_feed_max)
         # Feed máx al cono terciario = salida máx del secundario
         cone_ter_feed_max = cone_sec_target_p80 / 0.8
-        cones_ter = _viable_cones(cone_ter_feed_max)
+        cones_ter = _cones_for(cone_ter_feed_max)
 
         if cones_sec and cones_ter:
             for jaw in jaws:
@@ -661,11 +688,11 @@ def recommend(
     # E: cono secundario + cono terciario + seleccionadora (sin mandíbula)
     # Se propone cuando el tamaño máximo de alimentación cabe directo en un cono secundario.
     if screens:
-        cones_sec_direct = _viable_cones(feed_max_material_mm)
+        cones_sec_direct = _cones_for(feed_max_material_mm)
         if cones_sec_direct:
             cone_sec_direct_target = max(p80_target * 2.8, feed_max_material_mm * 0.3)
             cone_ter_feed_max_e = cone_sec_direct_target / 0.8
-            cones_ter_e = _viable_cones(cone_ter_feed_max_e)
+            cones_ter_e = _cones_for(cone_ter_feed_max_e)
 
             if cones_ter_e:
                 for cone_sec in cones_sec_direct[:_PICK]:
@@ -701,7 +728,7 @@ def recommend(
     # F: cono + seleccionadora (sin mandíbula) — para material pre-chancado
     # Se activa cuando el feed cabe directo en un cono (más pequeño que su feed_max).
     if screens:
-        cones_f = _viable_cones(feed_max_material_mm)
+        cones_f = _cones_for(feed_max_material_mm)
         for cone in cones_f[:_PICK]:
             css_min_c = cone.get("css_min_mm") or 0
             css_c_est = max(p80_target, css_min_c)
@@ -740,6 +767,11 @@ def recommend(
     # H: impactor + seleccionadora (sin mandíbula) — alternativa a cono para roca blanda
     if screens:
         hsis_h = _viable_hsi(feed_max_material_mm)
+        if mode == "simple":
+            # D-23: en modo simple solo compiten equipos con clase. Un impactor sin clase
+            # podía ganar el ranking y luego ser borrado al convertir a clases, dejando al
+            # usuario solo con la opción más débil, o sin ninguna.
+            hsis_h = [e for e in hsis_h if get_class_name("hsi", e["model"])]
         for hsi in hsis_h[:_PICK]:
             for scr in screens[:_PICK]:
                 bn = _bottleneck_cap([hsi, scr], aperture_mm)
@@ -1071,7 +1103,11 @@ def build_nodes_from_config(
 
         if etapa in ("jaw", "scalper"):
             nodes.append(_make_jaw_node(eq, jaw_target_p80))
-        elif etapa in ("cone", "hsi", "vsi", "impactor"):
+        elif etapa == "hsi":
+            # Igual que en recommend(): un impactor se simula como impactor, no como cono.
+            # Antes se armaba como cono y la tabla de comparación daba otro plazo.
+            nodes.append(_make_hsi_node(eq, p80_target))
+        elif etapa in ("cone", "vsi", "impactor"):
             nodes.append(_make_cone_node(eq, p80_target))
         elif etapa == "screen":
             nodes.append(_make_screen_node(eq, finest_max))
@@ -1095,6 +1131,7 @@ def run_config(
     dias_mes: Optional[float] = None,
     alimentacion_tph: Optional[float] = None,
     hours_per_month_input: Optional[float] = None,
+    disponibilidad_pct: Optional[float] = None,
 ) -> Dict:
     """
     Corre el motor sobre una configuración de planta y devuelve sus métricas.
@@ -1104,12 +1141,9 @@ def run_config(
       n_equipos_total, costo_arriendo_mes_usd, cumple_plazo, products_detail
     O lanza ValueError/RuntimeError si la config es inválida.
     """
-    if hours_per_month_input is not None:
-        hours_per_month = float(hours_per_month_input)
-    elif horas_dia and dias_mes:
-        hours_per_month = horas_dia * dias_mes
-    else:
-        hours_per_month = HOURS_PER_MONTH
+    hours_per_month, _ = _effective_hours(
+        horas_dia, dias_mes, hours_per_month_input, disponibilidad_pct
+    )
     total_volumen = sum(float(p.get("volumen_ton") or 0) for p in products)
     tph_required = total_volumen / max(duracion_meses, 1) / hours_per_month
     valid_rock = rock_type if rock_type in ROCK_DB else "desconocida"
