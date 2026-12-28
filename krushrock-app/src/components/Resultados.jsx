@@ -38,18 +38,6 @@ export default function Results({ res, unit: initUnit, onReset, onSave, onEdit, 
   const [refTph, setRefTph] = useState(res.inp.refTph ? String(res.inp.refTph) : "");
 
   // ── MÓDULO COMERCIAL ──────────────────────────────────────────────────────
-  const [arrOpen, setArrOpen] = useState(true);
-  const [arrUnit, setArrUnit] = useState("hora");
-  const [arrTarifa, setArrTarifa] = useState("");
-  const [arrCantidad, setArrCantidad] = useState("");
-  const [arrMin, setArrMin] = useState("");
-  const [arrIncl, setArrIncl] = useState({
-    combustible:   { active: false, valor: "" },
-    operador:      { active: false, valor: "" },
-    movilizacion:  { active: false, valor: "" },
-    mantenimiento: { active: false, valor: "" },
-    inchancable:   { active: false, valor: "" },
-  });
   const [ventaOpen, setVentaOpen] = useState(true);
   const [ventaPrecios, setVentaPrecios] = useState({});
   const [ventaCond, setVentaCond] = useState("");
@@ -136,16 +124,8 @@ export default function Results({ res, unit: initUnit, onReset, onSave, onEdit, 
     { key: "movilizacion",  label: "Movilización" },
     { key: "mantenimiento", label: "Mantenimiento" },
   ];
-  const arrCantSugerida =
-    arrUnit === "hora"  ? Math.round(horasHorizonte) :
-    arrUnit === "turno" ? Math.round(horizMes * (diasSemana * 4.33) * turnosDia) :
-    horizMes;
   const sumIncl = (incl) =>
     Object.values(incl).reduce((s, i) => s + (i.active ? (Number(i.valor) || 0) : 0), 0);
-  const arrBase     = (Number(arrTarifa) || 0) * (Number(arrCantidad) || 0);
-  const arrMinVal   = Number(arrMin) || 0;
-  const arrMinAplica = arrMinVal > 0 && arrMinVal > arrBase;
-  const arrTotal    = Math.max(arrBase, arrMinVal) + sumIncl(arrIncl);
   const circEqs = [
     { id: "jaw",      label: "Chancador primario (mandíbula)",  eq: (res.eqRec?.jaw    || [])[0] },
     { id: "cone",     label: "Chancador secundario (cono)",     eq: (res.eqRec?.cone   || [])[0] },
@@ -2640,85 +2620,9 @@ export default function Results({ res, unit: initUnit, onReset, onSave, onEdit, 
         {tab === "comercial" && (
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{ padding: "10px 14px", background: G.faint, borderRadius: 8, fontSize: 12, color: G.muted, borderLeft: `3px solid ${G.accent}` }}>
-              Define las condiciones de la propuesta. Las tres modalidades se calculan en paralelo — no hay que elegir una sola.
+              Define las condiciones de la propuesta. Las dos modalidades (venta y llave en mano) se calculan en paralelo — no hay que elegir una sola.
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
-
-              {/* ── ARRIENDO ── */}
-              <div style={{ background: G.card, border: `1px solid ${G.border}`, borderRadius: 10, overflow: "hidden" }}>
-                <button onClick={() => setArrOpen(v => !v)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: G.faint, padding: "13px 16px", border: "none", cursor: "pointer" }}>
-                  <span style={{ fontFamily: G.fontD, fontWeight: 700, fontSize: 13, color: G.accent }}>ARRIENDO</span>
-                  <span style={{ color: G.muted, fontSize: 11 }}>{arrOpen ? "▲" : "▼"}</span>
-                </button>
-                {arrOpen && (
-                  <div style={{ padding: 16, display: "grid", gap: 12 }}>
-                    <div>
-                      <div style={{ fontSize: 11, color: G.muted, marginBottom: 6 }}>Unidad</div>
-                      <div style={{ display: "flex", gap: 5 }}>
-                        {["hora","turno","mes"].map(u => (
-                          <button key={u} onClick={() => setArrUnit(u)} style={{ flex:1, padding:"7px 4px", borderRadius:6, cursor:"pointer", border:`1px solid ${arrUnit===u?G.accent:G.border}`, background: arrUnit===u?`${G.accentDim}33`:G.faint, color: arrUnit===u?G.accent:G.muted, fontSize:12, fontFamily:G.font }}>
-                            {u}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: G.muted, marginBottom: 4 }}>Tarifa $ / {arrUnit}</div>
-                      <input type="number" min={0} step={1000} value={arrTarifa} onChange={e => setArrTarifa(e.target.value)} placeholder="ej. 25.000" style={{ width: "100%" }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: G.muted, marginBottom: 4 }}>Cantidad ({arrUnit}s)</div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <input type="number" min={0} value={arrCantidad} onChange={e => setArrCantidad(e.target.value)} placeholder={String(arrCantSugerida)} style={{ flex: 1 }} />
-                        <button onClick={() => setArrCantidad(String(arrCantSugerida))} style={{ padding:"6px 10px", borderRadius:6, border:`1px solid ${G.border}`, background:G.faint, color:G.muted, cursor:"pointer", fontSize:11, fontFamily:G.font, whiteSpace:"nowrap" }}>
-                          ← {arrCantSugerida}
-                        </button>
-                      </div>
-                      <div style={{ fontSize: 10, color: G.muted, marginTop: 3 }}>
-                        Sugerido: {horizMes} mes{horizMes>1?"es":""} · {turnosDia} turnos/día · {horasTurno}h
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: G.muted, marginBottom: 4 }}>Mínimo garantizado $ — opcional</div>
-                      <input type="number" min={0} value={arrMin} onChange={e => setArrMin(e.target.value)} placeholder="sin mínimo" style={{ width: "100%" }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: G.muted, marginBottom: 8 }}>Inclusiones adicionales</div>
-                      {[...INCL_LABELS, ...(res.inp.riesgoInchancable ? [{ key: "inchancable", label: "Sistema de protección contra inchancables (detector de metal + separador magnético)" }] : [])].map(({key, label}) => (
-                        <div key={key} style={{ display:"flex", gap:8, alignItems:"center", marginBottom:7 }}>
-                          <input type="checkbox" checked={arrIncl[key].active} onChange={e => setArrIncl(prev => ({...prev, [key]: {...prev[key], active: e.target.checked}}))} style={{ cursor:"pointer" }} />
-                          <span style={{ fontSize:12, color: arrIncl[key].active?G.text:G.muted, flex:1 }}>{label}</span>
-                          {arrIncl[key].active && (
-                            <input type="number" min={0} value={arrIncl[key].valor} onChange={e => setArrIncl(prev => ({...prev, [key]: {...prev[key], valor: e.target.value}}))} placeholder="$" style={{ width:90 }} />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{ borderTop: `1px solid ${G.border}`, paddingTop: 12, display: "grid", gap: 4 }}>
-                      <div style={{ display:"flex", justifyContent:"space-between" }}>
-                        <span style={{ fontSize:12, color:G.muted }}>Subtotal</span>
-                        <span style={{ fontSize:12, color:G.text }}>${arrBase.toLocaleString("es-CL")}</span>
-                      </div>
-                      {arrMinAplica && (
-                        <div style={{ display:"flex", justifyContent:"space-between" }}>
-                          <span style={{ fontSize:11, color:G.accent }}>Mínimo garantizado aplicado</span>
-                          <span style={{ fontSize:11, color:G.accent }}>${arrMinVal.toLocaleString("es-CL")}</span>
-                        </div>
-                      )}
-                      {sumIncl(arrIncl) > 0 && (
-                        <div style={{ display:"flex", justifyContent:"space-between" }}>
-                          <span style={{ fontSize:11, color:G.muted }}>+ Inclusiones</span>
-                          <span style={{ fontSize:11, color:G.text }}>${sumIncl(arrIncl).toLocaleString("es-CL")}</span>
-                        </div>
-                      )}
-                      <div style={{ display:"flex", justifyContent:"space-between", marginTop:4 }}>
-                        <span style={{ fontSize:13, color:G.text, fontWeight:600 }}>TOTAL</span>
-                        <span style={{ fontSize:18, color:G.green, fontWeight:700 }}>${arrTotal.toLocaleString("es-CL")}</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
 
               {/* ── VENTA ── */}
               <div style={{ background: G.card, border: `1px solid ${G.border}`, borderRadius: 10, overflow: "hidden" }}>
