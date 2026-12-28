@@ -124,8 +124,32 @@ def _f80_from_curve(points: List[FeedCurvePoint]) -> float:
 
 class EquipoConfig(BaseModel):
     etapa: str            # "jaw", "cone", "screen", etc.
-    marca: str
-    modelo: str
+    marca: Optional[str] = None
+    modelo: Optional[str] = None
+    # Modo simple (D-23): la opción sugerida llega con clase, sin marca ni modelo.
+    clase: Optional[str] = None
+
+
+def _resolve_equipo_config(e: "EquipoConfig") -> Dict[str, str]:
+    """
+    Devuelve {etapa, marca, modelo}. Si el equipo viene solo con clase (modo simple),
+    usa el modelo de referencia interno de esa clase (D-25), igual que /reports/proposal.
+    """
+    if e.marca and e.modelo:
+        return {"etapa": e.etapa, "marca": e.marca, "modelo": e.modelo}
+    if e.clase:
+        from app.services.equipment_classes import get_ref_model
+        ref_modelo = get_ref_model(e.clase)
+        etapa_key = e.etapa if e.etapa not in ("screen_1d", "screen_hf") else "screen"
+        eq_cat = next(
+            (eq for eq in _FALLBACK.get(etapa_key, [])
+             if ref_modelo and eq.get("model", "").lower() == ref_modelo.lower()),
+            None,
+        )
+        if eq_cat is None:
+            raise ValueError(f"Clase no reconocida: {e.clase}")
+        return {"etapa": e.etapa, "marca": eq_cat["brand"], "modelo": eq_cat["model"]}
+    raise ValueError(f"Falta marca y modelo (o clase) para la etapa {e.etapa}")
 
 
 class PlantConfig(BaseModel):
@@ -151,6 +175,7 @@ class FaenaData(BaseModel):
     inchancables: bool = False
     horas_dia: Optional[float] = None
     dias_mes: Optional[float] = None
+    disponibilidad_pct: Optional[float] = None  # T-32: misma disponibilidad que /recommend
 
     @model_validator(mode="after")
     def check_feed_input(self) -> "FaenaData":
@@ -390,10 +415,7 @@ def _build_compare_table(req: CompareConfigsRequest) -> Dict[str, Any]:
 
     def _run(plant: PlantConfig) -> Dict[str, Any]:
         return run_config(
-            equipos=[
-                {"etapa": e.etapa, "marca": e.marca, "modelo": e.modelo}
-                for e in plant.equipos
-            ],
+            equipos=[_resolve_equipo_config(e) for e in plant.equipos],
             f80_mm=f80,
             products=products_raw,
             duracion_meses=req.faena.duracion_meses,
@@ -404,6 +426,7 @@ def _build_compare_table(req: CompareConfigsRequest) -> Dict[str, Any]:
             feed_curve_dict=feed_curve_dict,
             horas_dia=req.faena.horas_dia,
             dias_mes=req.faena.dias_mes,
+            disponibilidad_pct=req.faena.disponibilidad_pct,
         )
 
     res_u = _run(req.config_usuario)

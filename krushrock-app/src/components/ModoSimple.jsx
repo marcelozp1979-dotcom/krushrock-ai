@@ -213,7 +213,8 @@ export function SimpleMode({ eqCatalog, onBack }) {
   };
 
   const handleProposal = async (rec) => {
-    const circuitRec = rec.config === "jaw_only" ? "open" : "closed";
+    // Mismo circuito con que el recomendador calculó la opción (jaw_screen es abierto)
+    const circuitRec = rec.circuit || (rec.config === "jaw_only" ? "open" : "closed");
     try {
       const resp = await fetch(`${API_BASE}/reports/proposal`, {
         method: "POST",
@@ -265,7 +266,8 @@ export function SimpleMode({ eqCatalog, onBack }) {
     }
     setCmpLoading(true); setCmpError(null); setCmpResult(null);
     const sugerida = recs[Math.min(cmpSugIdx, recs.length - 1)];
-    const sugeridaCircuit = sugerida.config === "jaw_only" ? "open" : "closed";
+    // Mismo circuito con que el recomendador calculó la opción (jaw_screen es abierto)
+    const sugeridaCircuit = sugerida.circuit || (sugerida.config === "jaw_only" ? "open" : "closed");
     try {
       const resp = await fetch(`${API_BASE}/simulations/compare-simple`, {
         method: "POST",
@@ -285,7 +287,8 @@ export function SimpleMode({ eqCatalog, onBack }) {
           },
           faena: { rock_type: rockKey, ...buildFeedPayload(),
             products: buildProductsPayload(), duracion_meses: Number(meses), inchancables,
-            horas_dia: Number(horasDia), dias_mes: Number(diasMes) },
+            horas_dia: Number(horasDia), dias_mes: Number(diasMes),
+            disponibilidad_pct: Number(disponibilidad) },
         }),
       });
       if (!resp.ok) {
