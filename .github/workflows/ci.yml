@@ -2,7 +2,7 @@ name: CI — KrushRock
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'trabajo/**']
   pull_request:
     branches: [main]
 
@@ -46,8 +46,10 @@ jobs:
         with:
           python-version: '3.11'
 
+      # pytest no va en requirements.txt (lo usa Railway en producción y no lo necesita);
+      # se instala aparte solo para la revisión automática.
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt "pytest>=9,<10"
 
       - name: Check imports
         run: python -c "from app.main import app; print('Backend OK')"
