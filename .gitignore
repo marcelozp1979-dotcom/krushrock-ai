@@ -15,3 +15,7 @@ krushrock-app/node_modules/
 # Manuales de fabricante — material con derechos de autor.
 # Se leen localmente para extraer datos; NUNCA se suben al repositorio.
 manuales/
+
+# Autorización temporal de Marcelo para tocar archivos protegidos (nunca se sube)
+.claude/AUTORIZO_NUCLEO.txt
+.claude/settings.local.json
