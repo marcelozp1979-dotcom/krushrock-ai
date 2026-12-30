@@ -46,6 +46,8 @@ jobs:
         with:
           python-version: '3.11'
 
+      # pytest y pypdf no van en requirements.txt (lo usa Railway en producción y no los
+      # necesita); están en requirements-dev.txt, que se instala solo para la revisión automática.
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
