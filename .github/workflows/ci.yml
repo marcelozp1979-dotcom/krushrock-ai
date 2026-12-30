@@ -2,7 +2,7 @@ name: CI — KrushRock
 
 on:
   push:
-    branches: [main, 'trabajo/**']
+    branches: [main, 'trabajo/**', 'nocturno/**', 'mejora/**']
   pull_request:
     branches: [main]
 
@@ -35,7 +35,7 @@ jobs:
 
   # ── BACKEND: verifica que Python importa sin errores ────────────────────────
   backend-check:
-    name: Backend syntax check (Python)
+    name: Backend imports + tests (Python)
     runs-on: ubuntu-latest
 
     steps:
@@ -46,10 +46,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      # pytest no va en requirements.txt (lo usa Railway en producción y no lo necesita);
-      # se instala aparte solo para la revisión automática.
+      # pytest y pypdf no van en requirements.txt (lo usa Railway en producción y no los
+      # necesita); están en requirements-dev.txt, que se instala solo para la revisión automática.
       - name: Install dependencies
-        run: pip install -r requirements.txt "pytest>=9,<10"
+        run: pip install -r requirements-dev.txt
 
       - name: Check imports
         run: python -c "from app.main import app; print('Backend OK')"
