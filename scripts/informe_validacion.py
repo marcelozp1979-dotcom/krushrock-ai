@@ -20,38 +20,43 @@ sys.path.insert(0, str(ROOT))
 from app.services.recommender import run_config
 from app.routers.equipment import _FALLBACK
 
-# Mismos aliases que test_casos_reales.py
-_FULL_NAME_ALIASES: dict = {
-    "Minyu MS 4230":              ("jaw",    "Terex Finlay", "J-1175"),
-    "Minyu MSP 300 F":            ("cone",   "Terex Finlay", "C-1540"),
-    "Minyu MOP2460D":             ("cone",   "Sandvik",      "QH332"),
-    "MEKA 90/2000 ROS":           ("screen", "Kleemann",     "MS 703i"),
+# Resolución de equipos SIN sustituciones, igual que tests/test_casos_reales.py
+# (CLAUDE.md regla 9 y DECISIONS.md D-17). Si un equipo del caso no está en el
+# catálogo con su marca y modelo reales, el caso se marca SKIPPED y no se
+# ejecuta. Nunca se reemplaza por otro equipo.
+#
+# Marcas de varias palabras que rsplit(" ", 1) no puede separar.
+# Cada entrada apunta al MISMO equipo, no a un sustituto: esto es solo parsing.
+_PARSING_ONLY: dict = {
     "Powerscreen Premiertrak R400":  ("jaw",    "Powerscreen", "Premiertrak R400"),
     "Powerscreen XH320SR":          ("hsi",    "Powerscreen", "XH320SR"),
     "Powerscreen XH320SR Screen":   ("screen", "Powerscreen", "XH320SR Screen"),
 }
-_MODEL_ALIASES: dict = {
-    "883+":    ("screen", "Terex Finlay", "694+"),
-    "MS 703i": ("screen", "Kleemann",     "MS 703i"),
-}
 
 
-def _resolve_equipo(nombre: str) -> dict:
-    if nombre in _FULL_NAME_ALIASES:
-        et, ma, mo = _FULL_NAME_ALIASES[nombre]
-        return {"etapa": et, "marca": ma, "modelo": mo}
+def _existe_en_catalogo(etapa: str, marca: str, modelo: str) -> bool:
+    return any(
+        eq.get("brand") == marca and eq.get("model") == modelo
+        for eq in _FALLBACK.get(etapa, [])
+    )
+
+
+def _resolve_equipo(nombre: str) -> Optional[dict]:
+    """Devuelve {etapa, marca, modelo} o None si el equipo real no está en el catálogo."""
+    if nombre in _PARSING_ONLY:
+        et, ma, mo = _PARSING_ONLY[nombre]
+        if _existe_en_catalogo(et, ma, mo):
+            return {"etapa": et, "marca": ma, "modelo": mo}
+        return None
     partes = nombre.rsplit(" ", 1)
     if len(partes) != 2:
-        raise ValueError(f"No se puede parsear equipo: {nombre!r}")
+        return None
     marca, modelo = partes
     for etapa, equipos in _FALLBACK.items():
         for eq in equipos:
             if eq.get("model") == modelo and eq.get("brand") == marca:
                 return {"etapa": etapa, "marca": eq["brand"], "modelo": eq["model"]}
-    if modelo in _MODEL_ALIASES:
-        et, ma, mo = _MODEL_ALIASES[modelo]
-        return {"etapa": et, "marca": ma, "modelo": mo}
-    raise ValueError(f"Equipo no resuelto: {nombre!r}")
+    return None
 
 
 def _git_hash() -> str:
@@ -75,7 +80,20 @@ def _run_caso(caso: dict) -> list:
     duracion = caso["plazo_meses"]
     esperado = caso["esperado"]
 
-    equipos = [_resolve_equipo(n) for n in caso["equipos"]]
+    resueltos = [(n, _resolve_equipo(n)) for n in caso["equipos"]]
+    faltantes = sorted({n for n, r in resueltos if r is None})
+    if faltantes:
+        motivo = "faltan en catálogo: " + ", ".join(faltantes)
+        campos = [c for c in _CAMPOS_NUMERICOS if c in esperado]
+        if "cumple_plazo" in esperado:
+            campos.append("cumple_plazo")
+        return [{
+            "nombre": nombre, "cert": cert, "campo": campo,
+            "esp": (f"{float(esperado[campo]):.2f}" if campo != "cumple_plazo"
+                    else str(esperado[campo])),
+            "obt": motivo, "diff_abs": "-", "diff_pct": "-", "estado": "SKIPPED",
+        } for campo in campos]
+    equipos = [r for _, r in resueltos]
     products = [{
         "name": caso["producto_objetivo"].get("name", "producto"),
         "min_mm": float(caso["producto_objetivo"]["min_mm"]),
@@ -183,7 +201,7 @@ def main() -> None:
     ]
 
     for f in todas_filas:
-        icon = "✅" if f["estado"] == "PASS" else ("❌" if f["estado"] == "FAIL" else "⚠️")
+        icon = {"PASS": "✅", "FAIL": "❌", "SKIPPED": "⏭️"}.get(f["estado"], "⚠️")
         lines.append(
             f"| {f['nombre']} | {f['cert']} | {f['campo']} "
             f"| {f['esp']} | {f['obt']} "
@@ -194,11 +212,15 @@ def main() -> None:
     n_pass  = sum(1 for f in todas_filas if f["estado"] == "PASS")
     n_fail  = sum(1 for f in todas_filas if f["estado"] == "FAIL")
     n_error = sum(1 for f in todas_filas if f["estado"] == "ERROR")
+    n_skip  = sum(1 for f in todas_filas if f["estado"] == "SKIPPED")
 
     lines += [
         "",
-        f"**Resumen:** {n_pass} PASS · {n_fail} FAIL · {n_error} ERROR "
-        f"de {len(todas_filas)} verificaciones",
+        f"**Resumen:** {n_pass} PASS · {n_fail} FAIL · {n_error} ERROR · "
+        f"{n_skip} SKIPPED de {len(todas_filas)} verificaciones",
+        "",
+        "SKIPPED = el caso nombra equipos que no están en el catálogo con sus "
+        "especificaciones reales; no se ejecuta ni se sustituyen (regla 9, D-17).",
         "",
         "---",
         "_Generado por `scripts/informe_validacion.py`_",
@@ -207,7 +229,7 @@ def main() -> None:
     out_path = ROOT / "VALIDACION.md"
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Generado: {out_path}")
-    print(f"  {n_pass} PASS, {n_fail} FAIL, {n_error} ERROR de {len(todas_filas)} verificaciones")
+    print(f"  {n_pass} PASS, {n_fail} FAIL, {n_error} ERROR, {n_skip} SKIPPED de {len(todas_filas)} verificaciones")
 
 
 if __name__ == "__main__":
