@@ -39,7 +39,7 @@ En este orden, en cada arranque y después de cada tarea completada:
 - **Nunca** trabajar directamente sobre `main`: el trabajo va siempre en una rama.
   La fusión a `main` al final la hace el agente, con la condición de la sección 6 punto 4.
   **Marcelo no ejecuta comandos de git.** El agente se encarga de guardar, fusionar y subir.
-- Crear o continuar en una rama con nombre `nocturno/AAAA-MM-DD`.
+- Nombre de rama: `nocturno/AAAA-MM-DD` en modo autónomo y `trabajo/AAAA-MM-DD` en modo supervisado.
 - Un commit por tarea completada, con el número de tarea en el mensaje.
 - `git push` de la rama al terminar cada tarea, no al final de la noche.
 
@@ -115,7 +115,11 @@ Solo si toda la cola queda bloqueada, terminar la sesión.
 
 ## 6. Prohibiciones absolutas en modo autónomo
 
-Estas no se negocian, ni siquiera con buena justificación:
+Estas no se negocian, ni siquiera con buena justificación. Las reglas 2, 3, 4, 6 y la de
+comandos destructivos están además **forzadas por un candado automático**
+(`.claude/hooks/guardian.py`): si el agente lo intenta, Claude Code bloquea la acción.
+Si el candado bloquea algo, el agente no busca otra vía: anota el bloqueo en `MEMORY.md` y
+sigue con la siguiente tarea.
 
 1. **No inventar ni estimar datos de equipos.** Marca, modelo, capacidad, CSS, curvas y boca
    de entrada solo se cargan desde una fuente citable, con la referencia exacta guardada en
@@ -170,39 +174,17 @@ Lee WORKFLOW.md y síguelo al pie de la letra.
 Trabaja de forma autónoma en la rama nocturna hasta terminar la cola de TASKS.md
 o hasta que todas las tareas queden bloqueadas.
 No me preguntes nada: si falta información, anótala en MEMORY.md y sigue con la siguiente tarea.
-No hagas push a main bajo ninguna circunstancia.
+Fusiona a main solo si se cumple la sección 6 punto 4 (suite completa verde, nada a medias).
 ```
 
 ---
 
 ## 9. Revisión de la mañana (Marcelo)
 
-1. Abrir `MEMORY.md` y leerlo completo. Ahí está el resumen de la noche y los bloqueos.
-2. Ver qué quedó hecho:
+Marcelo no escribe comandos de git. La revisión es solo esto:
 
-```
-git log nocturno/2026-07-29 --oneline
-```
-
-3. Correr los tests sobre la rama:
-
-```
-git checkout nocturno/2026-07-29
-```
-```
-python -m pytest -q
-```
-
-4. Si todo está verde y el resultado convence, integrar a la rama principal:
-
-```
-git checkout main
-```
-```
-git merge nocturno/2026-07-29
-```
-```
-git push
-```
-
-5. Si no convence, no se integra. La rama queda ahí y no afecta nada.
+1. Abrir `MEMORY.md` en GitHub y leer la sección 1. Ahí está el resumen y lo que se necesita de él.
+2. En GitHub, pestaña **Actions**: la última ejecución de la rama debe tener un ticket verde ✓.
+   Si tiene una X roja, decírselo al agente en la próxima sesión y no aceptar nada de esa noche.
+3. Hacer la prueba visual que pida el parte, en la web de KrushRock.
+4. Si algo no convence, decírselo al agente. Él revierte o corrige; Marcelo no toca git.

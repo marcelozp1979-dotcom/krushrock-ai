@@ -2,7 +2,7 @@ name: CI — KrushRock
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'trabajo/**', 'nocturno/**', 'mejora/**']
   pull_request:
     branches: [main]
 
@@ -35,7 +35,7 @@ jobs:
 
   # ── BACKEND: verifica que Python importa sin errores ────────────────────────
   backend-check:
-    name: Backend syntax check (Python)
+    name: Backend imports + tests (Python)
     runs-on: ubuntu-latest
 
     steps:
@@ -47,7 +47,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Check imports
         run: python -c "from app.main import app; print('Backend OK')"

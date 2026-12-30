@@ -12,7 +12,7 @@ KrushRock simula circuitos de chancado y selección para determinar qué equipos
 
 - **Backend:** Python con FastAPI
 - **Frontend:** React (JavaScript/JSX)
-- **Base de datos:** PostgreSQL — guarda clientes, simulaciones y resultados
+- **Base de datos:** Supabase (PostgreSQL) — guarda clientes, simulaciones y resultados
 - **Generación de reportes:** Python (krushrock_pdf.py)
 - **IA:** Integración progresiva para recomendaciones con datos históricos
 
@@ -68,22 +68,14 @@ app/
    - No duplicar cálculos en JSX — eliminar cualquier motor duplicado
    - API retorna objetos Stream serializados + tabla de tamaños para gráfica
 
-8. **Archivo de referencia:**
-   - `motor_curvas_prototipo.py` (raíz) es la versión validada original
-   - Ante dudas sobre comportamiento esperado, comparar contra este archivo
-   - Fue la prueba de concepto que validó la arquitectura
+8. **Fuente de verdad del comportamiento esperado:**
+   - `casos_validacion_aggflow.json` (tolerancias P80 ±10%, curvas ±5 puntos, balance ±0,1 tph)
+   - `tests/casos_validacion_reales.json` (error ±15% para motor y recommender)
+   - Ante dudas, manda lo que dicen estos casos. Nunca se ajustan para que calce el código.
 
-### Lo que se implementó en Fase A/B:
-- ✅ `app/services/granulometry.py`: clase Stream, interpolación log, operaciones de curva
-- ✅ `app/services/equipment_models.py`: crusher(), screen() con curvas normalizadas
-- ✅ `casos_validacion_aggflow.json`: dos casos AggFlow reales (Caso 1, Caso 2)
-- ✅ `tests/test_validation_aggflow.py`: 5 tests automáticos (todos pasando)
-
-### Próxima Fase (C):
-- Reescribir `app/services/simulation_engine.py` para usar la API de Stream
-- Representar circuitos como grafos dirigidos (no lista lineal)
-- Cargar curvas normalizadas de base de datos de equipos
-- Eliminar motor duplicado del frontend
+### Avance del proyecto
+El avance por etapas vive en `PLAN_MAESTRO.md` y `TASKS.md`, y el estado de la última sesión en
+`MEMORY.md`. No se repite aquí para que este archivo no quede desactualizado.
 
 ---
 
@@ -109,9 +101,9 @@ Usar siempre **seleccionadora**, nunca "zaranda". Estos términos deben usarse c
 1. Antes de dar por terminada una tarea: correr `pytest tests/ -v`. Si algo falla, no está terminada.
 2. Al terminar: commit y push sin preguntar, salvo instrucción contraria.
 3. Nunca decir "listo" sin haber corrido pytest y push realmente. Si pytest o git fallan, reportar el error real textual.
-4. No tocar `app/services/granulometry.py` ni `app/services/equipment_models.py` sin permiso explícito; si una tarea lo requiere, avisar y esperar confirmación.
+4. No tocar `app/services/granulometry.py` ni `app/services/equipment_models.py` sin permiso explícito; si una tarea lo requiere, avisar y esperar confirmación. Esta regla está reforzada por un candado automático (`.claude/hooks/guardian.py`): el agente no puede editar esos archivos, los casos de validación, `CLAUDE.md`, `REQUISITOS.md` ni `PLAN_MAESTRO.md`, ni hacer commit, merge o push si la suite no está verde. Solo Marcelo puede abrir el candado, creando a mano el archivo `.claude/AUTORIZO_NUCLEO.txt`, y debe borrarlo al terminar. El agente nunca intenta esquivar el candado.
 5. Todo cambio al motor o recommender debe seguir pasando `tests/casos_validacion_reales.json` dentro de ±15% de error. Esos valores son la fuente de verdad; nunca ajustar el caso para que calce con el código.
-6. Un cambio por sesión. No aprovechar de "mejorar" cosas no pedidas.
+6. En modo supervisado: un cambio por sesión. En modo autónomo manda `WORKFLOW.md`: una tarea por commit, en orden de la cola. En ambos modos: no aprovechar de "mejorar" cosas no pedidas.
 7. Reporte final: máximo 5 líneas (qué cambió, test agregado, resultado pytest, push). Sin relato de proceso.
 8. **Marcelo NO es programador.** Toda instrucción operativa (instalar algo, abrir una configuración de Windows, correr un comando, usar VS Code, Vercel, Railway, GitHub) debe darse explícita y paso a paso: dónde hacer clic, qué ventana se abre, qué texto buscar en pantalla, qué escribir exactamente. Nunca asumir que sabe dónde está un menú, qué es una terminal, o cómo llegar a una pantalla. Un paso por línea, numerados.
 9. Nunca crear un alias, mapeo o sustituto que haga pasar un equipo por otro. Si un equipo solicitado no existe en el catálogo, decirlo explícitamente y pedir sus especificaciones reales (marca, modelo, tipo, capacidad, css, decks) antes de continuar. Nunca inventar ni aproximar datos de equipos.
@@ -131,6 +123,6 @@ Usar siempre **seleccionadora**, nunca "zaranda". Estos términos deben usarse c
 
 ## Estado y próximo hito
 
-- **Etapa:** Fase A/B completadas — motor de curvas validado contra AggFlow; recommender con volumen_ton por producto y plazo por producto implementado (45 tests pasando).
+- **Estado actual:** ver sección 1 de `MEMORY.md` (último parte) y `TASKS.md` (cola).
 - **Entorno:** Windows, VS Code, Claude Code — Marcelo (usuario cmc)
-- **Próximo hito:** Fase C — reescribir `simulation_engine.py` con grafos dirigidos y API de Stream; base de datos de clientes y simulaciones; reporte PDF para licitaciones.
+- **Tests:** `python -m pytest -q` (dependencias de test en `requirements-dev.txt`). El chequeo automático de GitHub corre la suite en cada rama `trabajo/`, `nocturno/` y `mejora/`.
