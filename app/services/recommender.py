@@ -16,7 +16,7 @@ from app.services.selection_rules import (
     check_crusher_feed, check_reduction_ratio, check_screen_decks,
     check_cone_choke_feed, check_cone_chamber_fit,
 )
-from app.routers.equipment import _FALLBACK
+from app.routers.equipment import _FALLBACK, es_fijo
 from app.services.screen_capacity import nominal_tph as screen_nominal_tph
 
 # Horas de operación estándar por mes.
@@ -112,6 +112,9 @@ def _reduction_ratio_ok(crusher_type: str, feed_max_mm: float, css_mm: float) ->
 
 
 # ── FILTROS DE CATÁLOGO ───────────────────────────────────────────────────────
+# Los equipos fijos (formato "fijo") no se recomiendan todavía: el recomendador
+# está calibrado para plantas móviles (horas/año, factor 80%). Decisión pendiente
+# de Marcelo; mientras tanto se pueden usar al armar un circuito a mano.
 
 def _viable_jaws(feed_max_material_mm: float) -> List[Dict]:
     """
@@ -122,7 +125,8 @@ def _viable_jaws(feed_max_material_mm: float) -> List[Dict]:
     return sorted(
         [
             e for e in _FALLBACK["jaw"]
-            if check_crusher_feed(e, feed_max_material_mm)[0]
+            if not es_fijo(e)
+            and check_crusher_feed(e, feed_max_material_mm)[0]
             and (e.get("css_min_mm") or 0) < feed_max_material_mm
         ],
         key=lambda e: e["cap_max_tph"],
@@ -132,7 +136,8 @@ def _viable_jaws(feed_max_material_mm: float) -> List[Dict]:
 def _viable_cones(jaw_output_p80_mm: float) -> List[Dict]:
     """Conos que pueden recibir la salida estimada de la mandíbula."""
     return sorted(
-        [e for e in _FALLBACK["cone"] if check_crusher_feed(e, jaw_output_p80_mm)[0]],
+        [e for e in _FALLBACK["cone"]
+         if not es_fijo(e) and check_crusher_feed(e, jaw_output_p80_mm)[0]],
         key=lambda e: e["cap_max_tph"],
     )
 
@@ -148,7 +153,8 @@ def _viable_screens(n_products: int, aperture_mm: float = 25.4) -> List[Dict]:
     return sorted(
         [
             e for e in _FALLBACK["screen"]
-            if check_screen_decks(e, n_products)[0]
+            if not es_fijo(e)
+            and check_screen_decks(e, n_products)[0]
             and screen_nominal_tph(e, aperture_mm) > 0
         ],
         key=lambda e: screen_nominal_tph(e, aperture_mm),
@@ -248,7 +254,8 @@ def _make_cone_node(eq: Dict, target_p80_mm: float, id_suffix: str = "") -> Dict
 def _viable_hsi(feed_max_material_mm: float) -> List[Dict]:
     """Impactores HSI que aceptan el tamaño máximo real de partícula."""
     return sorted(
-        [e for e in _FALLBACK.get("hsi", []) if check_crusher_feed(e, feed_max_material_mm)[0]],
+        [e for e in _FALLBACK.get("hsi", [])
+         if not es_fijo(e) and check_crusher_feed(e, feed_max_material_mm)[0]],
         key=lambda e: e["cap_max_tph"],
     )
 
