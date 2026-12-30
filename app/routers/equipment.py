@@ -424,35 +424,15 @@ async def get_equipment(
     type: Optional[str] = Query(None, description="Tipo: jaw, cone, hsi, screen, screen_1d, screen_hf"),
 ):
     """
-    Devuelve el catálogo de equipos desde Supabase.
-    Si Supabase no está disponible o la tabla está vacía, usa el fallback hardcodeado.
+    Devuelve el catálogo de equipos desde el código (_FALLBACK).
+
+    La tabla `equipment` de Supabase NO se lee: tiene una carga antigua
+    (jun-2026) sin áreas de seleccionadora ni fuentes de capacidad, mientras
+    que el recomendador, las simulaciones y los informes usan _FALLBACK.
+    Leer la tabla haría que la pantalla y los cálculos mostraran equipos
+    distintos (decisión de Marcelo, 30-dic-2026).
     """
-    types_requested = [type] if type else _ALL_TYPES
-
-    try:
-        from app.core.supabase import get_supabase
-        sb = get_supabase()
-        q = sb.table("equipment").select("*").eq("is_active", True)
-        if type:
-            q = q.eq("type", type)
-        result = q.order("brand").order("model").execute()
-
-        if result.data:
-            by_type: Dict[str, List[Dict]] = {}
-            for row in result.data:
-                t = row["type"]
-                if t not in by_type:
-                    by_type[t] = []
-                by_type[t].append(_to_frontend(row))
-
-            if type:
-                return {"type": type, "equipment": by_type.get(type, []), "source": "supabase"}
-            return {"equipment": by_type, "source": "supabase"}
-
-    except Exception:
-        pass  # Supabase no disponible → usar fallback
-
-    # Fallback: datos hardcodeados (misma fuente que EQ en App.jsx)
+    # Catálogo del código: misma fuente que usan recomendador, simulaciones e informes
     if type:
         items = _FALLBACK.get(type, [])
         return {"type": type, "equipment": [_to_frontend(i) for i in items], "source": "fallback"}
