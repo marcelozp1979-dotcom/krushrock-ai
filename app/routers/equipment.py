@@ -380,7 +380,18 @@ _FALLBACK: Dict[str, List[Dict[str, Any]]] = {
     ],
 }
 
+# Equipos fijos (estacionarios), con fuente oficial por equipo. Ver equipment_fijos.py.
+from app.routers.equipment_fijos import FIJOS as _FIJOS  # noqa: E402
+
+for _tipo, _lista in _FIJOS.items():
+    _FALLBACK.setdefault(_tipo, []).extend(_lista)
+
 _ALL_TYPES = list(_FALLBACK.keys())
+
+
+def es_fijo(eq: Dict[str, Any]) -> bool:
+    """True si el equipo es fijo (estacionario). Sin campo `formato` = móvil sobre orugas."""
+    return eq.get("formato") == "fijo"
 
 
 def _to_frontend(item: Dict[str, Any]) -> Dict[str, Any]:
@@ -391,6 +402,7 @@ def _to_frontend(item: Dict[str, Any]) -> Dict[str, Any]:
         "model": item["model"],
         "capR":  [item.get("cap_min_tph"), item.get("cap_max_tph")],
         "notes": item.get("notes", ""),
+        "formato": item.get("formato") or "movil",
     }
     if item.get("css_min_mm") is not None:
         result["cssR"] = [item["css_min_mm"], item["css_max_mm"]]
